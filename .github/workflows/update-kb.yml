@@ -12,17 +12,37 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
+
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+
       - name: Run update script
         env:
           PROJECT_NAME: ${{ github.event.client_payload.form_data.project_name }}
+
           UPDATE_DATA: ${{ toJson(github.event.client_payload.form_data) }}
+
         run: |
+
           python scripts/update_project.py
+
+
+      - name: Commit and push changes
+        run: |
+
+          git config --global user.name "github-actions[bot]"
+
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add .
+
+          git diff --cached --quiet || git commit -m "Update project knowledge base"
+
+          git push
