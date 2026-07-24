@@ -1,0 +1,28 @@
+name: Update Knowledge Base
+
+on:
+  repository_dispatch:
+    types: [update-project]
+
+permissions:
+  contents: write
+
+jobs:
+  update-kb:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run update script
+        env:
+          PROJECT_NAME: ${{ github.event.client_payload.project_name }}
+          UPDATE_DATA: ${{ toJson(github.event.client_payload) }}
+        run: |
+          python scripts/update_project.py
