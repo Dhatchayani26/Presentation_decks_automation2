@@ -22,7 +22,7 @@ jobs:
 
       - name: Run update script
         env:
-          PROJECT_NAME: ${{ github.event.client_payload.project_name }}
-          UPDATE_DATA: ${{ toJson(github.event.client_payload) }}
+          PROJECT_NAME: ${{ github.event.client_payload.form_data.project_name }}
+          UPDATE_DATA: ${{ toJson(github.event.client_payload.form_data) }}
         run: |
           python scripts/update_project.py
