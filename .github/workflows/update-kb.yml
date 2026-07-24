@@ -2,39 +2,89 @@ name: Update Knowledge Base
 
 on:
   repository_dispatch:
-    types: [update-project]
+    types:
+      - update-project
+      - sync-document
 
 permissions:
   contents: write
 
 jobs:
+
   update-kb:
+
     runs-on: ubuntu-latest
 
     steps:
+
+      # ======================================================
+      # CHECKOUT
+      # ======================================================
 
       - name: Checkout repository
         uses: actions/checkout@v4
 
 
+      # ======================================================
+      # PYTHON
+      # ======================================================
+
       - name: Set up Python
         uses: actions/setup-python@v5
+
         with:
           python-version: "3.11"
 
 
-      - name: Run update script
-        env:
-          PROJECT_NAME: ${{ github.event.client_payload.form_data.project_name }}
+      # ======================================================
+      # SPREADSHEET WORKFLOW
+      # ======================================================
 
-          UPDATE_DATA: ${{ toJson(github.event.client_payload.form_data) }}
+      - name: Process Spreadsheet Update
+        if: github.event.action == 'update-project'
+
+        env:
+
+          PROJECT_NAME:
+            ${{ github.event.client_payload.form_data.project_name }}
+
+          UPDATE_DATA:
+            ${{ toJson(github.event.client_payload.form_data) }}
 
         run: |
 
           python scripts/update_project.py
 
 
+      # ======================================================
+      # GOOGLE DOC WORKFLOW
+      # ======================================================
+
+      - name: Process Google Doc Update
+        if: github.event.action == 'sync-document'
+
+        env:
+
+          DOCUMENT_NAME:
+            ${{ github.event.client_payload.document_name }}
+
+          DOCUMENT_CONTENT:
+            ${{ github.event.client_payload.document_content }}
+
+          DOCUMENT_ID:
+            ${{ github.event.client_payload.document_id }}
+
+        run: |
+
+          python scripts/sync_doc_to_md.py
+
+
+      # ======================================================
+      # COMMIT CHANGES
+      # ======================================================
+
       - name: Commit and push changes
+
         run: |
 
           git config --global user.name "github-actions[bot]"
@@ -43,6 +93,6 @@ jobs:
 
           git add .
 
-          git diff --cached --quiet || git commit -m "Update project knowledge base"
+          git diff --cached --quiet || git commit -m "Sync knowledge base"
 
           git push
